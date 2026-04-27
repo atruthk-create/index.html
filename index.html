@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>簡易GAF評価ツール</title>
+    <style>
+        body { font-family: sans-serif; background: #f4f7f6; padding: 20px; color: #333; }
+        .container { max-width: 500px; margin: 0 auto; background: #fff; padding: 20px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        h1 { font-size: 1.2rem; text-align: center; color: #2c3e50; }
+        .question { margin-bottom: 20px; border-bottom: 1px solid #eee; padding-bottom: 15px; }
+        .label { font-weight: bold; display: block; margin-bottom: 8px; }
+        .options { display: flex; flex-direction: column; gap: 8px; }
+        .option { display: flex; align-items: center; background: #f9f9f9; padding: 10px; border-radius: 8px; cursor: pointer; border: 1px solid #ddd; }
+        .option:hover { background: #eef2ff; }
+        input[type="radio"] { margin-right: 10px; transform: scale(1.2); }
+        button { width: 100%; padding: 15px; background: #3498db; color: white; border: none; border-radius: 8px; font-size: 1rem; font-weight: bold; cursor: pointer; margin-top: 10px; }
+        #result { margin-top: 25px; padding: 20px; border-radius: 10px; text-align: center; display: none; }
+        .score { font-size: 2.5rem; font-weight: bold; margin: 10px 0; }
+        .status { font-weight: bold; font-size: 1.1rem; }
+        .hint { font-size: 0.8rem; color: #666; margin-top: 4px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>簡易GAF尺度評価</h1>
+    
+    <div id="quiz">
+        <div class="question" data-q="1">
+            <span class="label">① 症状・安全性</span>
+            <div class="options">
+                <label class="option"><input type="radio" name="q1" value="1"> 1: 自傷他害の恐れ・著しい混乱</label>
+                <label class="option"><input type="radio" name="q1" value="2"> 2: 強い不安・抑うつ・妄想あり</label>
+                <label class="option"><input type="radio" name="q1" value="3"> 3: 軽度の症状・一時的な不眠</label>
+                <label class="option"><input type="radio" name="q1" value="4"> 4: 精神的に安定している</label>
+            </div>
+        </div>
+
+        <div class="question" data-q="2">
+            <span class="label">② 服薬状況</span>
+            <div class="options">
+                <label class="option"><input type="radio" name="q2" value="1"> 1: 拒薬・全く管理できない</label>
+                <label class="option"><input type="radio" name="q2" value="2"> 2: 飲み忘れ多・セットに介助要</label>
+                <label class="option"><input type="radio" name="q2" value="3"> 3: 概ね可能（確認があれば可）</label>
+                <label class="option"><input type="radio" name="q2" value="4"> 4: 自己管理できている</label>
+            </div>
+        </div>
+
+        <div class="question" data-q="3">
+            <span class="label">③ 住環境・清潔</span>
+            <div class="options">
+                <label class="option"><input type="radio" name="q3" value="1"> 1: 著しい不衛生・ゴミ屋敷状態</label>
+                <label class="option"><input type="radio" name="q3" value="2"> 2: 片付け困難・身なりに無頓着</label>
+                <label class="option"><input type="radio" name="q3" value="3"> 3: 多少の乱れ・助言で清掃可</label>
+                <label class="option"><input type="radio" name="q3" value="4"> 4: 清潔が保たれている</label>
+            </div>
+        </div>
+
+        <div class="question" data-q="4">
+            <span class="label">④ 日常生活・意欲</span>
+            <div class="options">
+                <label class="option"><input type="radio" name="q4" value="1"> 1: ほぼ寝たきり・強い無為</label>
+                <label class="option"><input type="radio" name="q4" value="2"> 2: 意欲低下・促しがないと不動</label>
+                <label class="option"><input type="radio" name="q4" value="3"> 3: おおむね自立（ムラあり）</label>
+                <label class="option"><input type="radio" name="q4" value="4"> 4: 意欲的・活動的である</label>
+            </div>
+        </div>
+
+        <div class="question" data-q="5">
+            <span class="label">⑤ 対人関係</span>
+            <div class="options">
+                <label class="option"><input type="radio" name="q5" value="1"> 1: 接触拒絶・トラブルが絶えない</label>
+                <label class="option"><input type="radio" name="q5" value="2"> 2: 交流を避ける・孤立している</label>
+                <label class="option"><input type="radio" name="q5" value="3"> 3: 表面的な交流は可能</label>
+                <label class="option"><input type="radio" name="q5" value="4"> 4: 円滑なコミュニケーション</label>
+            </div>
+        </div>
+
+        <button onclick="calculateGAF()">スコアを計算する</button>
+    </div>
+
+    <div id="result">
+        <div>推定GAFスコア</div>
+        <div class="score" id="scoreValue">0</div>
+        <div class="status" id="statusText"></div>
+        <button onclick="location.reload()" style="background:#95a5a6; margin-top:20px;">やり直す</button>
+    </div>
+</div>
+
+<script>
+    function calculateGAF() {
+        let total = 0;
+        let completed = true;
+
+        for (let i = 1; i <= 5; i++) {
+            const val = document.querySelector(`input[name="q${i}"]:checked`);
+            if (val) {
+                total += parseInt(val.value);
+            } else {
+                completed = false;
+            }
+        }
+
+        if (!completed) {
+            alert("すべての項目に回答してください。");
+            return;
+        }
+
+        // ロジック: (合計点 * 6) - 20
+        let gaf = (total * 6) - 20;
+        if (gaf > 100) gaf = 100;
+        if (gaf < 1) gaf = 1;
+
+        document.getElementById('quiz').style.display = 'none';
+        const resDiv = document.getElementById('result');
+        resDiv.style.display = 'block';
+        document.getElementById('scoreValue').innerText = gaf;
+
+        const statusText = document.getElementById('statusText');
+        if (gaf >= 71) {
+            resDiv.style.background = "#eafaf1";
+            statusText.innerText = "良好：安定した状態です";
+            statusText.style.color = "#27ae60";
+        } else if (gaf >= 51) {
+            resDiv.style.background = "#fef9e7";
+            statusText.innerText = "中等度：注意深い観察が必要です";
+            statusText.style.color = "#f39c12";
+        } else {
+            resDiv.style.background = "#fdedec";
+            statusText.innerText = "重度：速やかな情報共有を";
+            statusText.style.color = "#e74c3c";
+        }
+    }
+</script>
+
+</body>
+</html>
